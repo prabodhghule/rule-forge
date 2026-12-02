@@ -8,19 +8,12 @@ body:
       value: |
         Describe what you want to detect. Claude reads this issue, writes the query,
         and publishes it on the Rules page. Comment `/regenerate <feedback>` to get a revised version.
-  - type: dropdown
+  - type: input
     id: language
     attributes:
       label: Query language
-      options:
-        - XQL (Cortex XSIAM / XDR)
-        - KQL (Microsoft Sentinel / Defender)
-        - SPL (Splunk)
-        - Sigma
-        - EQL (Elastic)
-        - YARA-L (Google SecOps)
-        - Other (say which in the requirement)
-      default: 0
+      description: "XQL (Cortex XSIAM / XDR), KQL (Microsoft Sentinel / Defender), SPL (Splunk), Sigma, EQL (Elastic), YARA-L (Google SecOps) or another language"
+      value: XQL (Cortex XSIAM / XDR)
     validations:
       required: true
   - type: input
@@ -51,18 +44,12 @@ body:
     attributes:
       label: MITRE ATT&CK technique (optional)
       placeholder: T1059.001
-  - type: dropdown
+  - type: input
     id: severity
     attributes:
       label: Expected severity
-      options:
-        - Let Claude decide
-        - Informational
-        - Low
-        - Medium
-        - High
-        - Critical
-      default: 0
+      description: "Let Claude decide, Informational, Low, Medium, High or Critical"
+      value: Let Claude decide
   - type: textarea
     id: samples
     attributes:
