@@ -1,0 +1,68 @@
+{
+  "issue": 3,
+  "issue_url": "https://github.com/prabodhghule/rule-forge/issues/3",
+  "title": "WebLogic Service Stop/Restart Detection",
+  "requested_by": "siddheshmpp",
+  "request": {
+    "requirement": "WebLogic Service Stop/Restart\n\nDetection\n\nSearch for:\n\nServer state changed to SHUTDOWN\n\nServer state changed to FAILED\n\nAlert If\n\nOutside maintenance window\nMultiple restarts in short duration\n\nUse Case\n\nPotential attack or application outage."
+  },
+  "created_at": "2026-12-02T07:27:29+00:00",
+  "updated_at": "2026-12-02T07:27:29+00:00",
+  "revision": 1,
+  "model": "Claude (scheduled task)",
+  "last_feedback": "",
+  "rule": {
+    "rule_name": "WebLogic Server Stopped or Failed Outside Maintenance Window / Repeated Restarts",
+    "summary": "Alerts when an Oracle WebLogic managed or admin server logs 'Server state changed to SHUTDOWN' or 'FAILED' (BEA-000365) outside the approved maintenance window, or when the same server stops/fails 3 or more times within 30 minutes.",
+    "query_language": "XQL",
+    "query": "config case_sensitive = false\n| dataset = oracle_weblogic_raw\n| filter _raw_log contains \"Server state changed to\"\n| alter wls_state = uppercase(regextract(_raw_log, \"Server state changed to ([A-Za-z_]+)\"))\n| filter wls_state in (\"SHUTDOWN\", \"FAILED\")\n// WebLogic server-log line: ####<time> <severity> <subsystem> <machine> <server> ...\n| alter wls_host = coalesce(regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <([^>]*)>\"), \"unknown\"),\n        wls_server = coalesce(regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <[^>]*> <([^>]*)>\"), \"unknown\")\n// Maintenance window (UTC). Placeholder: Sunday 18:00-22:00 UTC. DAYOFWEEK: 1 = Sunday ... 7 = Saturday\n| alter evt_dow = extract_time(_time, \"DAYOFWEEK\"),\n        evt_hour = extract_time(_time, \"HOUR\")\n| alter outside_window = if(evt_dow = 1 and evt_hour >= 18 and evt_hour < 22, 0, 1)\n| bin _time span = 30m\n| comp count() as stop_events,\n       sum(if(wls_state = \"FAILED\", 1, 0)) as failed_events,\n       sum(outside_window) as outside_window_events,\n       values(wls_state) as states_seen\n       by _time, wls_host, wls_server\n| filter stop_events >= 3 or outside_window_events > 0\n| alter alert_reason = if(stop_events >= 3, \"Multiple stops/failures within 30 minutes\", \"Stop/failure outside maintenance window\")\n| fields _time, wls_host, wls_server, alert_reason, stop_events, failed_events, outside_window_events, states_seen\n| sort desc stop_events",
+    "logic_explanation": [
+      "Selects WebLogic server-log events whose raw text contains 'Server state changed to' (message BEA-000365).",
+      "Extracts the new state and keeps only SHUTDOWN and FAILED. Intermediate states such as SHUTTING_DOWN and FORCE_SHUTTING_DOWN are ignored so one stop is counted once.",
+      "Extracts the machine and server name from the standard bracketed WebLogic log layout (####<time> <severity> <subsystem> <machine> <server> ...).",
+      "Flags each event as inside or outside the maintenance window using the UTC day of week and hour (extract_time always returns GMT values).",
+      "Groups events per host and server into 30-minute buckets and counts stops, failures and out-of-window events.",
+      "Alerts when any stop or failure happens outside the window, or when 3 or more stops/failures happen in the same 30-minute bucket (restart loop, crash loop or repeated tampering), even inside the window."
+    ],
+    "severity": "Medium",
+    "assumptions": [
+      "No data source was given. The query assumes WebLogic server logs (<server>.log / domain log) are ingested as plain text into a dataset named oracle_weblogic_raw (for example via an XDR Collector/Filebeat or the Broker VM syslog applet with vendor 'oracle' and product 'weblogic'), with the line in the _raw_log field. Change the dataset and field to match your parsing rule.",
+      "If your parsing rule already extracts the message, server name or machine into their own fields, replace the regextract() calls with those fields.",
+      "The maintenance window (Sunday 18:00-22:00 UTC) is a placeholder. extract_time() returns UTC, so convert your local window to UTC.",
+      "If logs are forwarded in the shorter stdout format (<time> <Notice> <WebLogicServer> <BEA-000365> <Server state changed to ...>), the host/server will show as 'unknown'; use the collector's host field instead."
+    ],
+    "false_positives": [
+      "Planned or emergency changes (patching, deployments, config changes) done outside the defined window.",
+      "Node Manager auto-restarts of an unhealthy server, which can produce several stops in a short time.",
+      "Domain-wide shutdowns, which produce one alert per managed server."
+    ],
+    "tuning": [
+      "For several or irregular windows, keep them in a lookup dataset (host, server, start, end) and join on it instead of the hard-coded hours.",
+      "Adjust the 30-minute bucket and the threshold of 3. Fixed buckets can split a burst across two windows; lower the threshold to 2 or widen the span if that matters.",
+      "Consider raising severity to High when failed_events > 0 or when stop_events >= 3 on a production server.",
+      "Correlate with endpoint data (who ran stopWebLogic.sh, kill, or systemctl stop on the host) to separate admin actions from attacks.",
+      "Run as a correlation rule every 30 minutes over the last 1 hour and deduplicate on wls_host + wls_server + _time."
+    ],
+    "mitre": [
+      {
+        "id": "T1489",
+        "name": "Service Stop"
+      },
+      {
+        "id": "T1529",
+        "name": "System Shutdown/Reboot"
+      }
+    ],
+    "testing": "On a test domain, stop a managed server from the console or with stopManagedWebLogic.sh outside the window and confirm one alert with alert_reason 'Stop/failure outside maintenance window'. Then start and stop it three times within 30 minutes inside the window and confirm a 'Multiple stops/failures within 30 minutes' alert. Run the hunting variant first to confirm the dataset name and that the host/server regex matches your log layout.",
+    "variants": [
+      {
+        "name": "Hunting: timeline of all WebLogic state changes",
+        "query": "config case_sensitive = false\n| dataset = oracle_weblogic_raw\n| filter _raw_log contains \"Server state changed to\"\n| alter wls_state = uppercase(regextract(_raw_log, \"Server state changed to ([A-Za-z_]+)\")),\n        wls_host = regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <([^>]*)>\"),\n        wls_server = regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <[^>]*> <([^>]*)>\")\n| fields _time, wls_host, wls_server, wls_state, _raw_log\n| sort asc _time"
+      },
+      {
+        "name": "Strict: any FAILED state (alert on every occurrence)",
+        "query": "config case_sensitive = false\n| dataset = oracle_weblogic_raw\n| filter _raw_log contains \"Server state changed to FAILED\"\n| alter wls_host = regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <([^>]*)>\"),\n        wls_server = regextract(_raw_log, \"####<[^>]*> <[^>]*> <[^>]*> <[^>]*> <([^>]*)>\")\n| fields _time, wls_host, wls_server, _raw_log"
+      }
+    ]
+  }
+}
