@@ -97,9 +97,12 @@ def parse_issue_body(body: str) -> dict[str, str]:
             if heading.startswith(prefix):
                 result[key] = value
                 break
-    if not result.get("requirement") and body and not parts[1:]:
-        # Free-form issue (no template): treat the whole body as the requirement.
-        result["requirement"] = body.strip()
+    if not result.get("requirement") and body:
+        # Free-form issue, or the website form ("### Request") with typed text instead of the
+        # pasted template: treat the whole body (minus the "Request" heading) as the requirement.
+        text = re.sub(r"^###\s+Request\s*$", "", body, flags=re.M | re.I).strip()
+        if text and text != "_No response_":
+            result["requirement"] = text
     return result
 
 
