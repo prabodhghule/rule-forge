@@ -1,0 +1,95 @@
+{
+  "issue": 6,
+  "issue_url": "https://github.com/prabodhghule/rule-forge/issues/6",
+  "title": "powershell opened by .bat file",
+  "requested_by": "prabodhghule",
+  "request": {
+    "language": "XQL (Cortex XSIAM / XDR)",
+    "data_source": "",
+    "requirement": "whenever any .bat file try to run powershell file and powershell executes the critical commands i need alert",
+    "logic": "",
+    "mitre": "",
+    "severity": "Let Claude decide",
+    "samples": ""
+  },
+  "created_at": "2026-12-22T07:12:29+00:00",
+  "updated_at": "2026-12-22T07:12:29+00:00",
+  "revision": 1,
+  "model": "Claude (scheduled task)",
+  "last_feedback": "",
+  "rule": {
+    "rule_name": "Batch File Launches PowerShell That Runs Critical Commands",
+    "summary": "Alerts when a .bat file starts PowerShell and PowerShell runs a high-risk command: credential theft, backup deletion, security tool or log tampering, encoded or in-memory code, remote download, or account and persistence changes. It checks both the PowerShell command line and the programs PowerShell starts.",
+    "query_language": "XQL",
+    "query": "config case_sensitive = false\n| dataset = xdr_data\n| filter event_type = ENUM.PROCESS and event_sub_type = ENUM.PROCESS_START\n// Path 1: a .bat file (run by cmd.exe) starts PowerShell\n// Path 2: PowerShell, in a chain that began with a .bat file, starts another program\n| filter (action_process_image_name in (\"powershell.exe\", \"pwsh.exe\")\n          and actor_process_image_name = \"cmd.exe\"\n          and actor_process_command_line ~= \"(?i)\\.bat([\\x22'\\s&|)]|$)\")\n      or (actor_process_image_name in (\"powershell.exe\", \"pwsh.exe\")\n          and causality_actor_process_image_name = \"cmd.exe\"\n          and causality_actor_process_command_line ~= \"(?i)\\.bat([\\x22'\\s&|)]|$)\")\n// Label the critical command. No match returns null and is dropped.\n| alter critical_category = if(\n        action_process_image_command_line ~= \"(?i)(mimikatz|sekurlsa|out-minidump|comsvcs(\\.dll)?.*(minidump|#\\+?24)|procdump.*lsass|ntdsutil|\\breg(\\.exe)?\\x22?\\s+save\\s+\\S*(hklm|hkey_local_machine)\\\\(sam|system|security))\", \"Credential theft\",\n        action_process_image_command_line ~= \"(?i)(vssadmin.*(delete|resize)\\s+shadow|shadowcopy.*(delete|remove)|bcdedit.*(recoveryenabled|bootstatuspolicy|safeboot)|wbadmin.*delete|disable-computerrestore)\", \"Backup or recovery destruction\",\n        action_process_image_command_line ~= \"(?i)(set-mppreference.*-disable|add-mppreference.*-exclusion|amsiutils|amsiinitfailed|clear-eventlog|remove-eventlog|wevtutil(\\.exe)?\\x22?\\s+(cl|clear-log)\\s|netsh.*advfirewall.*state\\s+off|set-netfirewallprofile.*-enabled\\s+\\S*false)\", \"Security tool or log tampering\",\n        action_process_image_command_line ~= \"(?i)(\\s[-/](e|ec|en|enc[a-z]*)\\s+\\S?[a-z0-9+/=]{20,}|frombase64string|invoke-expression|\\biex\\b|reflection\\.assembly|virtualalloc)\", \"Encoded or in-memory execution\",\n        action_process_image_command_line ~= \"(?i)(downloadstring|downloadfile|downloaddata|net\\.webclient|invoke-webrequest|\\biwr\\b|invoke-restmethod|\\birm\\b|start-bitstransfer|bitsadmin.*/transfer|certutil.*-(urlcache|decode)|mshta.*https?:)\", \"Download from remote source\",\n        action_process_image_command_line ~= \"(?i)(new-localuser|add-localgroupmember|\\bnet1?(\\.exe)?\\x22?\\s+(user|localgroup|group)\\s.*/add|register-scheduledtask|schtasks.*/create|new-service|\\bsc(\\.exe)?\\x22?\\s+(\\S+\\s+)?create\\s|currentversion\\\\run)\", \"Account or persistence change\")\n| filter critical_category != null\n| alter detection_path = if(action_process_image_name in (\"powershell.exe\", \"pwsh.exe\"), \"Critical command on PowerShell command line\", \"Critical program started by PowerShell\"),\n        batch_command = if(actor_process_image_name = \"cmd.exe\", actor_process_command_line, causality_actor_process_command_line)\n| fields _time, agent_hostname, agent_id, action_process_username, critical_category, detection_path, batch_command, actor_process_image_name, actor_process_command_line, action_process_image_name, action_process_image_command_line, action_process_image_sha256, causality_actor_process_image_name, causality_actor_causality_id\n| sort desc _time",
+    "logic_explanation": [
+      "Reads process-start events from the Cortex agent (xdr_data).",
+      "Path 1: PowerShell (powershell.exe or pwsh.exe) is started by cmd.exe, and the cmd.exe command line contains a .bat file.",
+      "Path 2: PowerShell starts another program, and the chain began with cmd.exe running a .bat file (the causality actor). This catches critical programs launched from inside a .ps1 file, whose contents do not appear on the PowerShell command line.",
+      "Compares the new process's command line with six groups of critical commands and stores the first match in critical_category. Events with no match are dropped, so a .bat file that runs harmless PowerShell does not alert.",
+      "Shows the host, user, batch file command, matched category and full command line for triage."
+    ],
+    "severity": "High",
+    "assumptions": [
+      "The request did not say which commands are critical. The six groups in the query are a suggested starting list; edit them to match your own.",
+      "No dataset was given, so the rule uses xdr_data and needs the Cortex XDR/XSIAM agent on Windows endpoints.",
+      "Critical cmdlets that run entirely inside a .ps1 file (for example Set-MpPreference) start no new process and are not on the command line, so the main query cannot see them. Use the script block variant for those.",
+      "If a user types the .bat name in an already open Command Prompt, cmd.exe's command line does not contain the .bat name and the rule will not match.",
+      "Path 2 needs cmd.exe running the .bat file to be the causality actor. If another program started the .bat file, the causality actor may be that program and only Path 1 applies.",
+      "Query syntax and most field names were checked against the Cortex documentation, but the query has not been run on a live tenant. ENUM.PROCESS_START was not found in the pages checked; confirm it with autocomplete in XQL Search."
+    ],
+    "false_positives": [
+      "Software deployment, login or installer scripts that use a .bat file to download packages with PowerShell.",
+      "IT admin scripts that create scheduled tasks, services or local accounts.",
+      "Management tools that pass encoded PowerShell commands.",
+      "Backup software that manages shadow copies."
+    ],
+    "tuning": [
+      "Run the main query over the last 7 to 30 days first, then exclude known-good scripts by full path in batch_command, or by action_process_image_sha256 for signed tools. Avoid excluding whole hosts or users.",
+      "If downloads or persistence changes are noisy, move those two groups to a separate Medium severity rule and keep the others at High.",
+      "To include .cmd files, change \\.bat to \\.(bat|cmd) in both filters. Expect more noise from developer tools.",
+      "Suppress repeat alerts by agent_id and causality_actor_causality_id, because one script can match several times."
+    ],
+    "mitre": [
+      {
+        "id": "T1059.001",
+        "name": "Command and Scripting Interpreter: PowerShell"
+      },
+      {
+        "id": "T1059.003",
+        "name": "Command and Scripting Interpreter: Windows Command Shell"
+      },
+      {
+        "id": "T1105",
+        "name": "Ingress Tool Transfer"
+      },
+      {
+        "id": "T1027.010",
+        "name": "Obfuscated Files or Information: Command Obfuscation"
+      },
+      {
+        "id": "T1562.001",
+        "name": "Impair Defenses: Disable or Modify Tools"
+      },
+      {
+        "id": "T1490",
+        "name": "Inhibit System Recovery"
+      },
+      {
+        "id": "T1003",
+        "name": "OS Credential Dumping"
+      }
+    ],
+    "testing": "On a lab machine with the Cortex agent, create test.bat containing: powershell.exe -NoProfile -Command \"Write-Output 'Invoke-Expression test'\". Double-click it. The command only prints text, but its command line contains a critical keyword, so expect one result with category 'Encoded or in-memory execution'. For Path 2, have test.bat run a test.ps1 that starts: cmd.exe /c echo vssadmin delete shadows. This also only prints text and should return 'Backup or recovery destruction'. Finally, run a .bat file that calls PowerShell with Get-Date and confirm there is no result.",
+    "variants": [
+      {
+        "name": "Script contents (PowerShell script block logging, event 4104). Needs script block logging enabled and the PowerShell Operational log collected into microsoft_windows_raw; host_name must match agent_hostname",
+        "query": "config case_sensitive = false\n| dataset = xdr_data\n| filter event_type = ENUM.PROCESS and event_sub_type = ENUM.PROCESS_START\n| filter action_process_image_name in (\"powershell.exe\", \"pwsh.exe\")\n     and actor_process_image_name = \"cmd.exe\"\n     and actor_process_command_line ~= \"(?i)\\.bat([\\x22'\\s&|)]|$)\"\n| alter host_key = lowercase(agent_hostname)\n| fields _time, host_key, agent_hostname, action_process_username, action_process_os_pid, actor_process_command_line, action_process_image_command_line\n| join type = inner (\n    dataset = microsoft_windows_raw\n    | filter event_id = 4104\n    | alter script_text = event_data -> ScriptBlockText,\n            script_path = event_data -> Path\n    | alter critical_category = if(\n            script_text ~= \"(?i)(mimikatz|sekurlsa|out-minidump|comsvcs(\\.dll)?.*(minidump|#\\+?24)|procdump.*lsass|ntdsutil|\\breg(\\.exe)?\\x22?\\s+save\\s+\\S*(hklm|hkey_local_machine)\\\\(sam|system|security))\", \"Credential theft\",\n            script_text ~= \"(?i)(vssadmin.*(delete|resize)\\s+shadow|shadowcopy.*(delete|remove)|bcdedit.*(recoveryenabled|bootstatuspolicy|safeboot)|wbadmin.*delete|disable-computerrestore)\", \"Backup or recovery destruction\",\n            script_text ~= \"(?i)(set-mppreference.*-disable|add-mppreference.*-exclusion|amsiutils|amsiinitfailed|clear-eventlog|remove-eventlog|wevtutil(\\.exe)?\\x22?\\s+(cl|clear-log)\\s|netsh.*advfirewall.*state\\s+off|set-netfirewallprofile.*-enabled\\s+\\S*false)\", \"Security tool or log tampering\",\n            script_text ~= \"(?i)(\\s[-/](e|ec|en|enc[a-z]*)\\s+\\S?[a-z0-9+/=]{20,}|frombase64string|invoke-expression|\\biex\\b|reflection\\.assembly|virtualalloc)\", \"Encoded or in-memory execution\",\n            script_text ~= \"(?i)(downloadstring|downloadfile|downloaddata|net\\.webclient|invoke-webrequest|\\biwr\\b|invoke-restmethod|\\birm\\b|start-bitstransfer|bitsadmin.*/transfer|certutil.*-(urlcache|decode)|mshta.*https?:)\", \"Download from remote source\",\n            script_text ~= \"(?i)(new-localuser|add-localgroupmember|\\bnet1?(\\.exe)?\\x22?\\s+(user|localgroup|group)\\s.*/add|register-scheduledtask|schtasks.*/create|new-service|\\bsc(\\.exe)?\\x22?\\s+(\\S+\\s+)?create\\s|currentversion\\\\run)\", \"Account or persistence change\")\n    | filter critical_category != null\n    | alter sb_host = lowercase(host_name), sb_pid = process_pid, sb_time = _time\n    | fields sb_host, sb_pid, sb_time, script_path, script_text, critical_category\n  ) as sb sb.sb_host = host_key and sb.sb_pid = action_process_os_pid\n// Same PID can be reused, so keep only script blocks logged soon after PowerShell started\n| alter minutes_after_start = timestamp_diff(sb_time, _time, \"MINUTE\")\n| filter minutes_after_start >= 0 and minutes_after_start <= 15\n| fields _time, agent_hostname, action_process_username, critical_category, actor_process_command_line, action_process_image_command_line, script_path, script_text"
+      },
+      {
+        "name": "Hunting: every .ps1 started by a .bat file, rarest first (run over 7 to 30 days with the time picker, to build exclusions)",
+        "query": "config case_sensitive = false\n| dataset = xdr_data\n| filter event_type = ENUM.PROCESS and event_sub_type = ENUM.PROCESS_START\n| filter action_process_image_name in (\"powershell.exe\", \"pwsh.exe\")\n     and actor_process_image_name = \"cmd.exe\"\n     and actor_process_command_line ~= \"(?i)\\.bat([\\x22'\\s&|)]|$)\"\n     and action_process_image_command_line contains \".ps1\"\n| comp count() as executions, count_distinct(agent_hostname) as hosts, values(action_process_username) as users by actor_process_command_line, action_process_image_command_line\n| sort asc hosts"
+      }
+    ]
+  }
+}
