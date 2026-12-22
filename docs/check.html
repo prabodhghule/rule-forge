@@ -15,7 +15,7 @@
         <a href="index.html#request">Request a rule</a>
         <a href="index.html#rules">Rules</a>
         <a href="check.html" aria-current="page">Coverage check</a>
-        <a href="ask.html">Ask Claude</a>
+        <a href="ask.html">Ask AI</a>
         <a id="repo-link" href="#" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </div>
@@ -24,7 +24,7 @@
   <main class="wrap">
     <section class="hero">
       <h1>Which rules does Cortex already have?</h1>
-      <p>Upload the rules you need. Claude compares each one with the built-in Cortex detections and marks it built-in or custom, so you only write the rules that are missing.</p>
+      <p>Upload the rules you need. AI compares each one with the built-in Cortex detections and marks it built-in or custom, so you only write the rules that are missing.</p>
       <p id="catalog-note" class="catalog-note"></p>
     </section>
 
@@ -32,13 +32,13 @@
       <h2>Check a list of rules</h2>
       <ol class="do">
         <li>
-          <b>Download the sample file</b> and fill in one rule per row. Only the first two columns are required. Claude suggests the data source, MITRE technique and severity where you leave them empty.
+          <b>Download the sample file</b> and fill in one rule per row. Only the first two columns are required. AI suggests the data source, MITRE technique and severity where you leave them empty.
           <div><a class="secondary btn" href="downloads/rule-list-sample.xlsx" download>Download sample (.xlsx)</a></div>
         </li>
         <li>
           <b>Upload your file.</b> Excel (.xlsx) or CSV, up to 200 rules. It is read in your browser.
           <div><input type="file" id="file" accept=".xlsx,.csv" aria-label="Rule list file"></div>
-          <label class="terms">Client names to remove <span class="opt">optional, separated by commas. They are replaced before anything is sent. Claude can't do this for you, because the list is public as soon as you submit it.</span>
+          <label class="terms">Client names to remove <span class="opt">optional, separated by commas. They are replaced before anything is sent. AI can't do this for you, because the list is public as soon as you submit it.</span>
             <input id="terms" autocomplete="off" placeholder="Acme Bank, acme">
           </label>
         </li>
@@ -77,7 +77,7 @@
     </section>
   </main>
 
-  <footer class="wrap foot">Matches are made by Claude from public Cortex documentation. Confirm in your tenant that a built-in rule is enabled and that its data source is connected.</footer>
+  <footer class="wrap foot">Matches are made by AI from public Cortex documentation. Confirm in your tenant that a built-in rule is enabled and that its data source is connected.</footer>
 
   <script src="vendor/fflate.js"></script>
   <script src="check.js?v=4"></script>
