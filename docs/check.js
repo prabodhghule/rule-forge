@@ -92,6 +92,8 @@
   // ---------- Masking (same kinds of data as scripts/redact.py) ----------
   const TLDS = "com|in|net|org|io|co|ai|gov|edu|mil|cloud|app|dev|biz|info|us|uk|eu|au|sg|ae|de|fr|jp|local|internal|corp|lan|intra|xyz|site|online|tech|bank|insurance|finance";
   const MASKS = [
+    [/\b(?!HK|AUTHORITY\\|BUILTIN\\)[A-Z][A-Z0-9-]{1,14}\\+[A-Za-z][\w.$-]{2,}/g, "[USER]"],  // DOMAIN\user
+    [/\b[A-Z][A-Z-]{4,}\d{1,4}\b/g, "[SERVER]"],                                             // e.g. MUMSRVDC01
     [/\b(?:https?|ftp):\/\/[^\s"'<>)\]]+/gi, "[URL]"],
     [/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g, "[EMAIL]"],
     [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "[ID]"],
