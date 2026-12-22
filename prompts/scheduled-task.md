@@ -25,8 +25,9 @@ Requests sometimes contain client data, especially in sample logs. **Never store
    ```
    This masks URLs, hostnames and domains, IPs, emails, IDs and tokens, phone, card and Aadhaar/PAN numbers, secrets, and every `--term`. It also notes the change on the issue. The names you pass are used for this run only, so never write them into a file, commit, comment or your summary.
 3. Mask the same names in `/tmp/pending.json` before you use it (for example with `python3 scripts/redact.py --term ...`), and work only from the masked text.
-4. Keep everything else, such as field names, event structure, dataset names and the logic. It is what makes the rule accurate.
-5. In your final summary, list the issue numbers that contained sensitive data, and say that the repo owner should delete the original revision from each issue's edit history (GitHub keeps edits: open the issue, click "edited", select the original revision, then "Delete revision from history"). Don't repeat the sensitive values themselves.
+4. **Always mask every real value in sample logs.** A rule needs only the field names and structure, never the values. `pending.py`, `redact_issue.py` and `save_rule.py` do this automatically (`mask_sample_values` in `scripts/redact.py`): each value becomes `"<masked>"` (or `0` for numbers), except values that only say what kind of event it is (such as `cat`, `act`, `action`, `type`, `subtype`, `logid`, `event_id`, `_vendor`, `_product`). So run `redact_issue.py` on **every** request that has sample logs, even when it contains no client names. Then read the masked samples yourself and mask anything left by hand (for example a hostname in a syslog prefix or a value in free text) by passing it as `--term`.
+5. Keep everything else, such as field names, event structure, dataset names and the logic. It is what makes the rule accurate. Never copy a sample value into the rule; use generic placeholders.
+6. In your final summary, list the issue numbers that contained sensitive data, and say that the repo owner should delete the original revision from each issue's edit history (GitHub keeps edits: open the issue, click "edited", select the original revision, then "Delete revision from history"). Don't repeat the sensitive values themselves.
 
 ## 3. Write each rule
 For each item in `/tmp/pending.json`:

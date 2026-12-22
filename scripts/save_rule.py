@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_index import build_index  # noqa: E402
 from generate_rule import RULE_TOOL, comment_markdown  # noqa: E402
-from redact import redact, redact_obj  # noqa: E402
+from redact import mask_sample_values, redact, redact_obj  # noqa: E402
 
 # Data kinds that must never appear in a published rule (IPs only warn: queries may use generic ranges).
 BLOCKING = {"url", "email", "host", "uuid", "token", "secret", "phone", "card", "aadhaar", "pan", "client"}
@@ -45,6 +45,8 @@ def main() -> int:
 
     # 1. Mask sensitive data in everything we store from the request.
     found: dict = {}
+    if isinstance(work.get("request"), dict) and work["request"].get("samples"):
+        work["request"]["samples"] = mask_sample_values(work["request"]["samples"])
     work["title"] = redact_obj(work.get("title", ""), a.term, found)
     work["request"] = redact_obj(work.get("request", {}), a.term, found)
     work["feedback"] = redact_obj(work.get("feedback", ""), a.term, found)

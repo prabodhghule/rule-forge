@@ -31,7 +31,7 @@ PATTERNS: list[tuple[str, str, re.Pattern]] = [
     ("aadhaar", "[REDACTED_NUMBER]", re.compile(r"\b\d{4} \d{4} \d{4}\b")),
     ("pan", "[REDACTED_ID]", re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")),
     ("phone", "[REDACTED_PHONE]", re.compile(r"(?<![\w.])\+\d{1,3}[ -]?\d{4,5}[ -]?\d{4,6}\b|\b[6-9]\d{9}\b")),
-    ("token", "[REDACTED_TOKEN]", re.compile(r"\b(?=[A-Za-z0-9+/_=-]*\d)(?=[A-Za-z0-9+/_=-]*[A-Za-z])[A-Za-z0-9+/_=-]{32,}\b")),
+    ("token", "[REDACTED_TOKEN]", re.compile(r"\b(?=[A-Za-z0-9+/_=-]*\d)(?=[A-Za-z0-9+/_=-]*[A-Za-z])[A-Za-z0-9+/_=-]{32,}+(?!\x22\s*:)")),
     ("secret", r"\1[REDACTED_SECRET]", re.compile(r"((?:password|passwd|pwd|secret|api[_-]?key|token|authorization|bearer)\"?\s*[:=]\s*\"?)[^\s\",}]+", re.I)),
 ]
 
@@ -67,6 +67,67 @@ def redact_obj(obj, extra_terms=None, found=None):
     if isinstance(obj, list):
         return [redact_obj(v, extra_terms, found) for v in obj]
     return obj
+
+
+# --- Sample-log value masking -------------------------------------------------------------
+# Sample logs only need their field names and structure to write a rule, so every real value
+# is replaced with a placeholder. Values that only say what kind of event it is (category,
+# action, event ID, vendor, product and similar) are kept because rules filter on them.
+KEEP_VALUE_KEYS = {k.lower() for k in (
+    "cat", "act", "action", "type", "subtype", "logid", "logdesc", "eventtype", "cefName",
+    "_vendor", "_product", "vendor", "product", "leefEventID", "leefProduct", "leefVersion",
+    "SessionType", "SessionStatus", "_collector_type", "event_id", "EventID", "eventName",
+    "eventSource", "event_type", "event_action", "event_result", "provider_name", "channel",
+    "log_level", "level", "opcode", "category", "operation", "Operation", "Workload",
+    "RecordType", "LogonType", "proto", "protocol", "method", "status", "result", "severity",
+)}
+_JSON_LINE = re.compile(r'^(\s*"([^"]+)"\s*:\s*)(.+?)(,?)\s*$')
+_ARRAY_ITEM = re.compile(r'^(\s*)("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?)(,?)\s*$')
+_KV = re.compile(r'(?<![\w.\-])([A-Za-z_][\w.\-]*)=("(?:[^"\\]|\\.)*"|.*?)(?=\s+[A-Za-z_][\w.\-]*=|\s*$)')
+_LEAVE = {"null", "[]", "{}", "{", "[", "true", "false"}
+MASK = "<masked>"
+
+
+def _masked_value(v: str) -> str:
+    return "0" if re.fullmatch(r"-?\d+(?:\.\d+)?", v) else f'"{MASK}"'
+
+
+def mask_sample_values(text: str) -> str:
+    """Replace real values in pasted sample logs (JSON, key=value, CEF/LEEF) with placeholders,
+    keeping field names, structure and the event-type values in KEEP_VALUE_KEYS."""
+    out = []
+    for ln in (text or "").split("\n"):
+        m = _JSON_LINE.match(ln)
+        if m:
+            pre, key, val, comma = m.groups()
+            v = val.strip()
+            if key.lower() not in KEEP_VALUE_KEYS and v not in _LEAVE:
+                ln = f"{pre}{_masked_value(v)}{comma}"
+            out.append(ln)
+            continue
+        m = _ARRAY_ITEM.match(ln)
+        if m:
+            out.append(f"{m.group(1)}{_masked_value(m.group(2))}{m.group(3)}")
+            continue
+        if "=" in ln:
+            def kv(mm):
+                key, v = mm.group(1), mm.group(2)
+                if key.lower() in KEEP_VALUE_KEYS or v == "":
+                    return mm.group(0)
+                return f'{key}={MASK}' if not v.startswith('"') else f'{key}="{MASK}"'
+            ln = _KV.sub(kv, ln)
+        out.append(ln)
+    return "\n".join(out)
+
+
+def mask_issue_samples(body: str) -> str:
+    """Mask values in an issue body's sample-log section and in every fenced code block."""
+    body = body or ""
+    body = re.sub(r"(```[\w-]*\n)(.*?)(\n?```)", lambda m: m.group(1) + mask_sample_values(m.group(2)) + m.group(3),
+                  body, flags=re.S)
+    def section(m):
+        return m.group(1) + mask_sample_values(m.group(2))
+    return re.sub(r"(^###\s+Sample logs[^\n]*\n)(.*?)(?=^###\s|\Z)", section, body, flags=re.S | re.M | re.I)
 
 
 if __name__ == "__main__":

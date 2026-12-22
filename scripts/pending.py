@@ -18,6 +18,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from generate_rule import parse_issue_body  # noqa: E402
+from redact import mask_sample_values  # noqa: E402
 
 ALLOW_FILE = ROOT / ".github" / "allowed-users.txt"
 
@@ -75,12 +76,15 @@ def main() -> None:
         if not previous and not (allowed(issue["user"]["login"]) or maintainer_ok):
             continue  # request from someone not approved, waiting for /approve
 
+        request = parse_issue_body(issue.get("body") or "")
+        if request.get("samples"):
+            request["samples"] = mask_sample_values(request["samples"])  # real values are never needed
         work.append({
             "issue": n,
             "title": issue["title"],
             "issue_url": issue["html_url"],
             "author": issue["user"]["login"],
-            "request": parse_issue_body(issue.get("body") or ""),
+            "request": request,
             "feedback": feedback,
             "previous_query": previous["rule"].get("query", "") if previous else "",
         })

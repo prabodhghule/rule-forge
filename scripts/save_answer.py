@@ -20,7 +20,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_index import build_index  # noqa: E402
-from redact import redact  # noqa: E402
+from redact import mask_issue_samples, redact  # noqa: E402
 
 # Answers may link to public docs (URLs/hosts are allowed), but never carry these.
 BLOCKING = {"email", "uuid", "token", "secret", "phone", "card", "aadhaar", "pan", "client"}
@@ -45,7 +45,7 @@ def main() -> int:
     if blocked:
         sys.exit(f"answer.md contains sensitive data {blocked}. Remove it (use generic placeholders) and retry.")
 
-    prompt, found = redact(work.get("prompt", ""), a.term)
+    prompt, found = redact(mask_issue_samples(work.get("prompt", "")), a.term)
     title, f2 = redact(work.get("title", ""), a.term)
     if found or f2:
         print(f"Masked in stored prompt: {found or f2}")
