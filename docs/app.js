@@ -20,7 +20,25 @@
   // Every field is passed in the link, so the GitHub form opens already filled in.
   // The language and severity fields in rule-request.yml are text inputs (GitHub can't pre-fill dropdowns).
   const MAX_URL = 7500;
-  $("#request-form").addEventListener("submit", (e) => {
+  const form = $("#request-form");
+  const SAVE_KEY = "ruleforge-request-draft";
+
+  // Keep the visitor's answers so nothing is lost if they leave to sign in to GitHub.
+  const saveDraft = () => {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(Object.fromEntries(new FormData(form).entries()))); } catch { /* storage unavailable */ }
+  };
+  try {
+    const draft = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (draft) for (const [k, v] of Object.entries(draft)) { if (form.elements[k] && v) form.elements[k].value = v; }
+  } catch { /* ignore a broken draft */ }
+  form.addEventListener("input", saveDraft);
+  form.addEventListener("change", saveDraft);
+  $("#clear-form").addEventListener("click", () => {
+    form.reset();
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  });
+
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     const err = $("#form-error");
     const data = Object.fromEntries(new FormData(e.target).entries());

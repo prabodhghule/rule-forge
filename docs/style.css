@@ -109,3 +109,6 @@ nav a[aria-current="page"] { color: var(--text); }
 .answer h4 { color: var(--text); font-size: 15px; }
 .answer code { background: var(--panel-2); border-radius: 4px; padding: 1px 5px; }
 .answer pre code { background: none; padding: 0; }
+
+.signin-note { margin: 16px 0 0; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel-2); font-size: 13px; color: var(--text); }
+.linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; font-size: 13px; padding: 0; margin-left: auto; }
