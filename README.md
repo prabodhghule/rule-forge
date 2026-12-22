@@ -17,7 +17,7 @@ You don't need a server or an Anthropic API key. When an approved user opens a r
 1. The repo exists, and the Claude GitHub App has access to it.
 2. The labels `rule-request` and `rule-generated` exist.
 3. Pages is set to deploy from **GitHub Actions**.
-4. A Claude scheduled task with an API trigger does the work. Its fire URL is the repo variable `CLAUDE_ROUTINE_FIRE_URL` and its token is the repo secret `CLAUDE_ROUTINE_TOKEN`. It also runs once a day as a backup.
+4. A Claude scheduled task with an API trigger does the work. Its fire URL is set in `.github/workflows/gatekeeper.yml` (override with the repo variable `CLAUDE_ROUTINE_FIRE_URL`) and its token is the repo secret `CLAUDE_ROUTINE_TOKEN`. It also runs once a day as a backup.
 5. To approve more people, add their GitHub usernames to `.github/allowed-users.txt`.
 
 ### Optional: instant mode with an API key
