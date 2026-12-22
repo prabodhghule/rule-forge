@@ -1,0 +1,44 @@
+name: Refresh built-in catalogue
+
+# Downloads the list of built-in Cortex Analytics alerts from the public docs once a week.
+# Coverage checks compare requests against it. Uses no Claude usage.
+on:
+  schedule:
+    - cron: "23 2 * * 1"   # Mondays 07:53 IST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/build_catalog.py, catalog/bioc.csv, .github/workflows/refresh-catalog.yml]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/build_catalog.py
+      - name: Commit if it changed
+        run: |
+          git config user.name "rule-forge[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog docs/data/catalog.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh built-in catalogue"
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
+          exit 1
+
+  deploy:
+    needs: refresh
+    uses: ./.github/workflows/deploy-pages.yml
