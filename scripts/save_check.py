@@ -116,7 +116,7 @@ def main() -> int:
         print(f"Masked: {found}")
 
     n = int(work["issue"])
-    path = ROOT / "checks" / f"issue-{n}.json"
+    path = ROOT / "docs" / "data" / "checks" / f"issue-{n}.json"
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     rec = {

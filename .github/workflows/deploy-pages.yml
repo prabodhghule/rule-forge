@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "rules/**", "answers/**", "checks/**", "scripts/build_downloads.py", ".github/workflows/deploy-pages.yml"]
+    paths: ["docs/**", "rules/**", "answers/**", "scripts/build_downloads.py", ".github/workflows/deploy-pages.yml"]
   workflow_dispatch:
   workflow_call:
 

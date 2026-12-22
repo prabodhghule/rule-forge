@@ -2,7 +2,7 @@
 """Create the Excel files the website offers for download (runs in the Deploy website workflow).
 
   docs/downloads/rule-list-sample.xlsx      the file people fill in
-  docs/downloads/coverage-check-<n>.xlsx    one result per checks/issue-<n>.json
+  docs/downloads/coverage-check-<n>.xlsx    one result per docs/data/checks/issue-<n>.json
 Needs openpyxl.
 """
 import json
@@ -119,7 +119,7 @@ def result(rec: dict) -> None:
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     sample()
-    files = sorted((ROOT / "checks").glob("*.json"))
+    files = sorted((ROOT / "docs" / "data" / "checks").glob("*.json"))
     for f in files:
         result(json.loads(f.read_text(encoding="utf-8")))
     print(f"Wrote the sample and {len(files)} result file(s)")

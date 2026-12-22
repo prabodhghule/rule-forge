@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List coverage checks that need work. Used by the scheduled Claude task.
+"""List coverage checks that need work. scripts/pending.py includes these in its list.
 
 Prints a JSON list to stdout: open issues labelled "coverage-check" without a result yet, from
 approved users (.github/allowed-users.txt), or approved with `/approve`, or asked again with
@@ -34,14 +34,13 @@ def parse_rules(body: str) -> list[dict]:
     return rows[:MAX_ROWS]
 
 
-def main() -> None:
-    repo = sys.argv[1] if len(sys.argv) > 1 else "prabodhghule/rule-forge"
+def list_checks(repo: str) -> list[dict]:
     work = []
     for issue in gh(f"repos/{repo}/issues?labels=coverage-check&state=open&per_page=100"):
         if issue.get("pull_request"):
             continue
         n = issue["number"]
-        path = ROOT / "checks" / f"issue-{n}.json"
+        path = ROOT / "docs" / "data" / "checks" / f"issue-{n}.json"
         since = json.loads(path.read_text(encoding="utf-8"))["updated_at"] if path.exists() else ""
         feedback, asked = "", False
         if issue.get("comments"):
@@ -56,14 +55,15 @@ def main() -> None:
         if not asked and (since or not allowed(issue["user"]["login"])):
             continue
         work.append({
+            "kind": "coverage-check", "instructions": "Follow prompts/check-task.md. Do not write a detection rule for this item.",
             "issue": n,
             "title": re.sub(r"^\[Check\]\s*", "", issue["title"]).strip() or f"Rule list #{n}",
             "issue_url": issue["html_url"], "author": issue["user"]["login"],
             "feedback": feedback, "rules": parse_rules(issue.get("body") or ""),
         })
-    json.dump(work, sys.stdout, indent=1, ensure_ascii=False)
-    print()
+    return work
 
 
 if __name__ == "__main__":
-    main()
+    json.dump(list_checks(sys.argv[1] if len(sys.argv) > 1 else "prabodhghule/rule-forge"), sys.stdout, indent=1, ensure_ascii=False)
+    print()

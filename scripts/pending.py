@@ -5,6 +5,7 @@ Prints a JSON list to stdout. Each item is either a new request (no rule yet) fr
 approved user, a request an approved user approved with `/approve`, or a regeneration (an
 approved user commented `/regenerate ...` after the rule was last written).
 Approved users are listed in .github/allowed-users.txt.
+Coverage checks are in the same list, with "kind": "coverage-check".
 
 Needs the GitHub CLI (`gh`) with access to the repository.
 Usage: python scripts/pending.py [owner/repo]
@@ -80,6 +81,7 @@ def main() -> None:
         if request.get("samples"):
             request["samples"] = mask_sample_values(request["samples"])  # real values are never needed
         work.append({
+            "kind": "rule-request",
             "issue": n,
             "title": issue["title"],
             "issue_url": issue["html_url"],
@@ -88,6 +90,8 @@ def main() -> None:
             "feedback": feedback,
             "previous_query": previous["rule"].get("query", "") if previous else "",
         })
+    from pending_checks import list_checks  # imported here because it uses this module
+    work += list_checks(repo)
     json.dump(work, sys.stdout, indent=2, ensure_ascii=False)
     print()
 
