@@ -7,13 +7,14 @@ on:
     types: [opened, reopened]
   issue_comment:
     types: [created]
+  workflow_dispatch:   # "Run workflow" button: tests the connection to Claude (no rule is written)
 
 permissions:
   contents: read
   issues: write
 
 concurrency:
-  group: gatekeeper-${{ github.event.issue.number }}
+  group: gatekeeper-${{ github.event.issue.number || 'test' }}
   cancel-in-progress: false
 
 jobs:
@@ -37,6 +38,6 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          FIRE_URL: ${{ vars.CLAUDE_ROUTINE_FIRE_URL || 'https://api.anthropic.com/v1/claude_code/routines/trig_01BiXk4WzLWXrB1vW1RPwUA3/fire' }}
+          FIRE_URL: ${{ vars.CLAUDE_ROUTINE_FIRE_URL || 'https://api.anthropic.com/v1/claude_code/routines/trig_01XdTjLfXsx65CRKRQACFmUf/fire' }}
           ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
         run: python3 .github/scripts/gatekeeper.py

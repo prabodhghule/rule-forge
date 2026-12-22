@@ -82,6 +82,10 @@ def main() -> int:
     labels = {l.lower() for l in json.loads(env("ISSUE_LABELS") or "[]")}
     users = allowed_users()
 
+    if event == "workflow_dispatch":
+        ok = fire("0", "connection test only: there is no new request, so pending.py should return nothing")
+        return 0 if ok else 1
+
     if REQUEST_LABEL not in labels:
         print("Not a rule request; nothing to do.")
         return 0
