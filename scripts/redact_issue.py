@@ -28,13 +28,14 @@ def main() -> int:
     ap.add_argument("--term", action="append", default=[])
     ap.add_argument("--repo", default="prabodhghule/rule-forge")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-samples", action="store_true", help="the issue has no sample logs (coverage checks): keep key=value text")
     a = ap.parse_args()
 
     issue = json.loads(subprocess.run(["gh", "api", f"repos/{a.repo}/issues/{a.issue}"],
                                       check=True, capture_output=True, text=True).stdout)
     title, f1 = redact(issue.get("title") or "", a.term)
     original = issue.get("body") or ""
-    masked_samples = mask_issue_samples(original)
+    masked_samples = original if a.no_samples else mask_issue_samples(original)
     body, f2 = redact(masked_samples, a.term)
     found = {k: f1.get(k, 0) + f2.get(k, 0) for k in set(f1) | set(f2)}
     if masked_samples != original:

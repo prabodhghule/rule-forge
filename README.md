@@ -44,6 +44,16 @@ The site also has an **Ask Claude** page (`docs/ask.html`) for any question, not
 - `prompts/system.md`: Claude's instructions (style, language rules, safety).
 - `knowledge/`: add `.md` files with your real dataset names, fields, naming conventions and standard exclusions. They are included in every request.
 
+## Coverage check
+
+`check.html` answers "which of these rules does Cortex already have?".
+
+1. People download `rule-list-sample.xlsx`, fill in one rule per row, and upload it. The file is read and masked in the browser, then opens a GitHub issue labelled `coverage-check`. Lists too long for a link are copied to the clipboard and pasted into the issue.
+2. The gatekeeper starts Claude for approved users. Claude follows `prompts/check-task.md` and marks each rule **Built-in**, **Partly built-in** or **Custom needed**.
+3. `scripts/save_check.py` rejects any built-in name that isn't in `catalog/builtin.json`. The site then offers the result as an Excel file.
+
+`catalog/builtin.json` is rebuilt every Monday from the public Cortex Analytics Alert Reference by the "Refresh built-in catalogue" Action. Palo Alto Networks doesn't publish its global BIOC rules. To compare against them too, add `catalog/bioc.csv` with the columns `name,severity,mitre,type`, taken from the BIOC page of a tenant. This repo is public, so check that you may share that list first.
+
 ## Files
 
 ```

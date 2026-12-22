@@ -23,7 +23,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ALLOW_FILE = ROOT / ".github" / "allowed-users.txt"
-REQUEST_LABEL = "rule-request"
+REQUEST_LABELS = {"rule-request": "rule request", "coverage-check": "coverage check"}
 WAIT_LABEL = "awaiting-approval"
 
 
@@ -86,20 +86,21 @@ def main() -> int:
         ok = fire("0", "connection test only: there is no new request, so pending.py should return nothing")
         return 0 if ok else 1
 
-    if REQUEST_LABEL not in labels:
-        print("Not a rule request; nothing to do.")
+    kind = next((name for label, name in REQUEST_LABELS.items() if label in labels), None)
+    if not kind:
+        print("Not a rule request or coverage check; nothing to do.")
         return 0
 
     if event == "issues" and action in ("opened", "reopened"):
         author = env("ISSUE_AUTHOR").lower()
         if author in users:
-            fire(issue, f"new request from approved user @{author}")
+            fire(issue, f"new {kind} from approved user @{author}")
         else:
             print(f"@{author} is not on the allow-list; waiting for approval.")
             gh("label", "create", WAIT_LABEL, "--repo", env("REPO"), "--color", "d4a72c",
                "--description", "Waiting for an approved user to comment /approve")
             gh("issue", "edit", issue, "--repo", env("REPO"), "--add-label", WAIT_LABEL)
-            comment(issue, "Thanks for the request. Automatic rules are limited to approved users, "
+            comment(issue, "Thanks for the request. Claude runs automatically only for approved users, "
                            "so this one is waiting for approval. A maintainer can comment `/approve` to start it.")
         return 0
 

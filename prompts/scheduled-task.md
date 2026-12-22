@@ -13,7 +13,11 @@ Also list Ask Claude prompts:
 ```
 python3 scripts/pending_asks.py prabodhghule/rule-forge > /tmp/asks.json
 ```
-If **both** lists are empty, stop: there is nothing to do, so don't commit anything. If only one is empty, skip that part. Answer the prompts in `/tmp/asks.json` by following `prompts/ask-task.md` after you finish the rules.
+And list coverage checks:
+```
+python3 scripts/pending_checks.py prabodhghule/rule-forge > /tmp/checks.json
+```
+If **all three** lists are empty, stop: there is nothing to do, so don't commit anything. Skip any part whose list is empty. For each item in `/tmp/checks.json`, follow `prompts/check-task.md`. Answer the prompts in `/tmp/asks.json` by following `prompts/ask-task.md` after you finish the rules.
 
 ## 2. Remove client and sensitive information first (mandatory)
 Requests sometimes contain client data, especially in sample logs. **Never store, publish or repeat it.** For each item in `/tmp/pending.json`:
@@ -47,9 +51,9 @@ For each item in `/tmp/pending.json`:
    This saves `rules/issue-<issue>.json`, rebuilds `docs/data/rules.json`, comments on the issue and adds the `rule-generated` label. If it reports a validation error, fix the JSON and run it again.
 
 ## 4. Publish
-After all items are done, commit `rules/`, `answers/` and `docs/data/` in one commit and push to `main`:
+After all items are done, commit `rules/`, `answers/`, `checks/` and `docs/data/` in one commit and push to `main`:
 ```
-git add rules answers docs/data
+git add -A rules answers checks docs/data
 git commit -m "Rules and answers for issues #<n>, #<m>"
 git push origin main
 ```

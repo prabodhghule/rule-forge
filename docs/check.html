@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coverage check · Rule Forge</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand"><a href="index.html" class="home"><span class="mark">▲</span> <span id="site-title">Rule Forge</span></a></div>
+      <nav>
+        <a href="index.html#request">Request a rule</a>
+        <a href="index.html#rules">Rules</a>
+        <a href="check.html" aria-current="page">Coverage check</a>
+        <a href="ask.html">Ask Claude</a>
+        <a id="repo-link" href="#" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Which rules does Cortex already have?</h1>
+      <p>Upload the rules you need. Claude compares each one with the built-in Cortex detections and marks it built-in or custom, so you only write the rules that are missing.</p>
+      <p id="catalog-note" class="catalog-note"></p>
+    </section>
+
+    <section id="upload" class="panel">
+      <h2>Check a list of rules</h2>
+      <ol class="do">
+        <li>
+          <b>Download the sample file</b> and fill in one rule per row. Only the first two columns are required.
+          <div><a class="secondary btn" href="downloads/rule-list-sample.xlsx" download>Download sample (.xlsx)</a></div>
+        </li>
+        <li>
+          <b>Upload your file.</b> Excel (.xlsx) or CSV, up to 200 rules. It is read in your browser.
+          <div><input type="file" id="file" accept=".xlsx,.csv" aria-label="Rule list file"></div>
+          <label class="terms">Client names to remove <span class="opt">optional, separated by commas. They are replaced before anything is sent.</span>
+            <input id="terms" autocomplete="off" placeholder="Acme Bank, acme">
+          </label>
+        </li>
+      </ol>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <div id="preview" hidden>
+        <h3 id="preview-title"></h3>
+        <p id="preview-note" class="hint"></p>
+        <div class="table-wrap"><table class="grid-table"><thead><tr><th>#</th><th>Rule name</th><th>What it should detect</th><th>Data source</th></tr></thead><tbody id="preview-rows"></tbody></table></div>
+        <label class="terms">Name for this check
+          <input id="check-title" maxlength="100" placeholder="Phase 1 use cases">
+        </label>
+        <p class="signin-note"><b>This list will be public on GitHub.</b> Check that it has no client details, and <a href="https://github.com/login" target="_blank" rel="noopener">sign in to GitHub</a> before you submit.</p>
+        <div class="actions">
+          <button type="button" id="submit" class="primary">Submit on GitHub →</button>
+          <span id="submit-hint" class="hint"></span>
+        </div>
+        <div id="paste-help" class="submit-help" hidden>
+          <p><b id="copy-status"></b></p>
+          <ol>
+            <li>In the GitHub tab that opened, click in the <b>Rules to check</b> box.</li>
+            <li>Press <b>Ctrl+V</b> (Mac: <b>Cmd+V</b>), then click <b>Create</b>.</li>
+          </ol>
+          <button id="copy-again" type="button" class="secondary">Copy the list again</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="rules-head"><h2>Results <span id="count" class="count"></span></h2></div>
+      <div id="pending" class="pending" hidden></div>
+      <div id="list"></div>
+      <p id="empty" class="empty" hidden>No checks yet. Upload the first list above.</p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">Matches are made by Claude from public Cortex documentation. Confirm in your tenant that a built-in rule is enabled and that its data source is connected.</footer>
+
+  <script src="vendor/fflate.js"></script>
+  <script src="check.js"></script>
+</body>
+</html>

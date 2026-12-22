@@ -1,0 +1,20 @@
+name: Coverage check (from the website)
+description: Compare a list of required rules with the built-in Cortex detections.
+title: "[Check] "
+labels: ["coverage-check"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start this from the **Coverage check** page of the website, which reads your Excel file and fills in the box below.
+        If the box is empty, click in it and press **Ctrl+V** (Mac: **Cmd+V**). Then click **Create**.
+
+        ⚠️ This repository is public. Don't include client names, hostnames, URLs, IPs or account numbers.
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules to check
+      description: "One rule per line: number | rule name | what it should detect | data source | logic | MITRE | severity"
+      render: text
+    validations:
+      required: true

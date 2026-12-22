@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Collect rules/*.json into docs/data/rules.json and answers/*.json into docs/data/answers.json."""
+"""Collect rules/*.json into docs/data/rules.json answers/*.json into docs/data/answers.json
+and checks/*.json into docs/data/checks.json."""
 import json
 import pathlib
 
@@ -24,6 +25,7 @@ def _collect(src: str, dest: str) -> int:
 def build_index() -> int:
     n = _collect("rules", "rules.json")
     _collect("answers", "answers.json")
+    _collect("checks", "checks.json")
     return n
 
 
