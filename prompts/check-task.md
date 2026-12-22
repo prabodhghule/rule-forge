@@ -27,11 +27,14 @@ Data source names: Fortinet, Check Point, Cisco and similar firewalls are "Third
 ## 4. Write the result
 Write `/tmp/result-<issue>.json`, a list with one object for **every** row:
 ```
-{"row": 1, "verdict": "Built-in", "matches": ["VPN login Brute-Force attempt"], "reason": "...", "action": "..."}
+{"row": 1, "verdict": "Built-in", "matches": ["VPN login Brute-Force attempt"], "reason": "...", "action": "...", "source": "Fortinet FortiGate", "mitre": "Brute Force (T1110)", "severity": "Medium"}
 ```
 - `matches`: exact names from the catalogue, best first, at most 4. Leave it empty for Custom.
 - `reason`: one or two plain sentences on why this verdict. For Partial, name what is missing.
 - `action`: the next step. Built-in: which data source must be connected, or "Confirm it is enabled". Partial: what custom rule fills the gap. Custom: the rule type to build (correlation rule or BIOC) and the dataset if known.
+- `source`, `mitre`, `severity`: fill these in for every row where the requester's cell is empty. Suggest the product or log type that would show this behaviour, one MITRE technique as `Name (ID)` (leave it empty if none fits, such as for health or housekeeping rules), and one of Informational, Low, Medium, High, Critical. The files mark them as suggested. Never overwrite what the requester wrote.
+
+Logic exported from another SIEM such as QRadar may be shortened or cut off. Rules that only support that SIEM (asset reconciliation exclusions, building blocks, log source status) are Custom with the reason that Cortex handles this differently or doesn't need it. Say which in `action`, for example "Not needed in Cortex" or "Use the built-in data ingestion health alerts", and check the catalogue for health alerts first. Repeated rules get the same verdict, with a note that the row repeats another.
 
 For long lists, work in batches of about 25 rows and combine them. Don't write a script that decides verdicts by keyword.
 

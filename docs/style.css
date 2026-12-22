@@ -135,3 +135,4 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 @media (max-width: 720px) { #list .rule-head { flex-wrap: wrap; } #list .rule-title { flex-basis: 100%; } }
 input[type="file"] { max-width: 100%; }
 @media (max-width: 720px) { .filters { flex-wrap: wrap; } .filters input, .filters select { min-width: 0; max-width: 100%; } .rules-head { min-width: 0; } }
+.warn { color: #f5d565; margin: 6px 0 0; font-size: 14px; }

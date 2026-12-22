@@ -7,7 +7,8 @@ Usage:
 work.json    one item from scripts/pending_checks.py
 result.json  a list with one object per rule:
   {"row": 1, "verdict": "Built-in" | "Partial" | "Custom", "matches": ["exact built-in name"],
-   "reason": "one or two sentences", "action": "what to do next"}
+   "reason": "one or two sentences", "action": "what to do next",
+   "source": "...", "mitre": "...", "severity": "..."}   suggestions, used only where the requester left the cell empty
 
 Every name in `matches` must exist in catalog/builtin.json, so a made-up rule can't be published.
 Severity, MITRE, required data and link are filled in from the catalogue.
@@ -70,7 +71,16 @@ def validate(rules: list, results: list, index: dict) -> list:
                 errors.append(f"row {rule['row']}: \"{name}\" is not in the catalogue")
             elif hit["name"] not in [m["name"] for m in matches]:
                 matches.append({k: hit.get(k, "") for k in FIELDS})
-        out.append({**rule, "verdict": verdict, "matches": matches,
+        filled = dict(rule)
+        suggested = []
+        for key in ("source", "mitre", "severity"):
+            value = str(r.get(key) or "").strip()
+            if key == "mitre" and not value and matches:
+                value = matches[0]["technique"]
+            if not filled.get(key) and value:
+                filled[key] = value
+                suggested.append(key)
+        out.append({**filled, "suggested": suggested, "verdict": verdict, "matches": matches,
                     "reason": str(r.get("reason", "")).strip(), "action": str(r.get("action", "")).strip()})
     if errors:
         sys.exit("Fix these and run again:\n- " + "\n- ".join(errors))
@@ -110,7 +120,7 @@ def main() -> int:
     found: dict = {}
     # Mask only the requester's text and Claude's wording; catalogue names and links are public facts.
     rules = redact_obj(work["rules"], a.term, found)
-    results = [{**r, **{k: redact_obj(r.get(k) or "", a.term, found) for k in ("reason", "action")}} for r in results]
+    results = [{**r, **{k: redact_obj(r.get(k) or "", a.term, found) for k in ("reason", "action", "source", "mitre", "severity")}} for r in results]
     title = redact_obj(work["title"], a.term, found)
     if found:
         print(f"Masked: {found}")

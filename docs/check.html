@@ -32,13 +32,13 @@
       <h2>Check a list of rules</h2>
       <ol class="do">
         <li>
-          <b>Download the sample file</b> and fill in one rule per row. Only the first two columns are required.
+          <b>Download the sample file</b> and fill in one rule per row. Only the first two columns are required. Claude suggests the data source, MITRE technique and severity where you leave them empty.
           <div><a class="secondary btn" href="downloads/rule-list-sample.xlsx" download>Download sample (.xlsx)</a></div>
         </li>
         <li>
           <b>Upload your file.</b> Excel (.xlsx) or CSV, up to 200 rules. It is read in your browser.
           <div><input type="file" id="file" accept=".xlsx,.csv" aria-label="Rule list file"></div>
-          <label class="terms">Client names to remove <span class="opt">optional, separated by commas. They are replaced before anything is sent.</span>
+          <label class="terms">Client names to remove <span class="opt">optional, separated by commas. They are replaced before anything is sent. Claude can't do this for you, because the list is public as soon as you submit it.</span>
             <input id="terms" autocomplete="off" placeholder="Acme Bank, acme">
           </label>
         </li>
@@ -48,6 +48,7 @@
       <div id="preview" hidden>
         <h3 id="preview-title"></h3>
         <p id="preview-note" class="hint"></p>
+        <p id="name-warning" class="warn" role="alert" hidden></p>
         <div class="table-wrap"><table class="grid-table"><thead><tr><th>#</th><th>Rule name</th><th>What it should detect</th><th>Data source</th></tr></thead><tbody id="preview-rows"></tbody></table></div>
         <label class="terms">Name for this check
           <input id="check-title" maxlength="100" placeholder="Phase 1 use cases">

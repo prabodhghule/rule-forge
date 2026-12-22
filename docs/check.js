@@ -12,7 +12,7 @@
   $("#site-title").textContent = cfg.siteTitle;
   if (repoUrl) $("#repo-link").href = repoUrl; else $("#repo-link").hidden = true;
 
-  const MAX_ROWS = 200, MAX_FILE = 5e6, MAX_URL = 7500, MAX_BODY = 60000;
+  const MAX_ROWS = 200, MAX_FILE = 5e6, MAX_URL = 7500, MAX_BODY = 63000; // GitHub's limit is 65,536
 
   // ---------- Reading the file (nothing leaves the browser here) ----------
   // Column headings are matched loosely so small wording changes in the sample still work.
@@ -110,6 +110,24 @@
     return [text, n];
   }
 
+  // SIEM exports (QRadar) repeat the same phrases in every rule. Shortening them keeps the meaning and saves space.
+  function shorten(logic, name) {
+    let s = logic.replace(/^apply .{0,200}? on (?:events|flows|events or flows|offenses)(?: which are detected by the \w+ system)?\s*/i, "");
+    if (s === logic && name && logic.toLowerCase().startsWith(name.toLowerCase())) s = logic.slice(name.length);
+    return s.replace(/\band when (?:an?|the) (?:event|flow)(?:\(s\))? match(?:es)? any of the following /gi, "; matches ")
+      .replace(/\band (not )?when /gi, (_, not) => (not ? "; not " : "; ")).replace(/ is one of the following /gi, " = ")
+      .replace(/ - AlphaNumeric(?: \(Ignore Case\))?/gi, "").replace(/\bBB:/g, "").replace(/^[;\s]+/, "").replace(/\s+/g, " ").trim();
+  }
+  const PLACEHOLDER = /^(?:to be .*|tbd|n\/?a|none|unknown|not sure|[-?.]+)$/i;
+
+  // A word that ends many rule names after a dash ("Malware found - Acme") is often a client name.
+  function repeatedEnding() {
+    const count = {};
+    ready.forEach((r) => { const m = r.name.match(/[-–]\s*([A-Za-z][\w ]{2,30})$/); if (m) { const k = m[1].trim(); count[k] = (count[k] || 0) + 1; } });
+    const [word, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] || [];
+    return n >= 3 ? [word, n] : null;
+  }
+
   // ---------- Preview ----------
   let raw = [], fileName = "", ready = [];
   const fail = (msg) => { $("#error").textContent = msg; $("#error").hidden = false; $("#preview").hidden = true; ready = []; };
@@ -130,6 +148,8 @@
       raw = rows.slice(head.row + 1).map((r) => {
         const o = {};
         for (const [key] of COLUMNS) o[key] = head.map[key] === undefined ? "" : String(r[head.map[key]] || "").replace(/\s+/g, " ").replace(/\|/g, "/").replace(/`/g, "'").trim();
+        for (const k of ["source", "logic", "mitre", "severity"]) if (PLACEHOLDER.test(o[k])) o[k] = "";
+        o.logic = shorten(o.logic, o.name);
         return o;
       }).filter((o) => o.name || o.detect);
     } catch (err) { return fail(err.message); }
@@ -143,12 +163,20 @@
 
   function preview() {
     const t = terms(); let masked = 0;
-    ready = raw.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => { const [text, n] = mask(v, t); masked += n; return [k, text.slice(0, k === "logic" ? 400 : 300)]; })));
+    ready = raw.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => { const [text, n] = mask(v, t); masked += n; return [k, text.slice(0, k === "logic" ? 600 : 300)]; })));
+    // Fit the list into one GitHub issue by trimming only the longest logic texts.
+    let cut = 600;
+    while (cut > 0 && listText().length > MAX_BODY) { cut -= 20; ready.forEach((r) => { if (r.logic.length > cut) r.logic = r.logic.slice(0, cut); }); }
+    const trimmed = cut < 600 ? ready.filter((r) => r.logic.length === cut).length : 0;
+    const ending = repeatedEnding();
+    $("#name-warning").hidden = !ending;
+    if (ending) $("#name-warning").textContent = `“${ending[0]}” is at the end of ${ending[1]} rule names. If it is a client, add it to “Client names to remove”.`;
     const thin = ready.filter((r) => !r.name || !r.detect).length;
     $("#preview-title").textContent = `${ready.length} rule${ready.length === 1 ? "" : "s"} found`;
     $("#preview-note").textContent = [
       masked ? `${masked} sensitive value${masked === 1 ? " was" : "s were"} replaced.` : "",
       thin ? `${thin} row${thin === 1 ? " has" : "s have"} no name or description, so the match will be less accurate.` : "",
+      trimmed ? `Long logic in ${trimmed} rule${trimmed === 1 ? " was" : "s was"} shortened to fit GitHub's limit.` : "",
     ].filter(Boolean).join(" ");
     const body = $("#preview-rows"); body.replaceChildren();
     ready.forEach((r, i) => { const tr = el("tr"); [i + 1, r.name, r.detect, r.source].forEach((v) => tr.appendChild(el("td", String(v)))); body.appendChild(tr); });
@@ -210,7 +238,10 @@
     const tbody = table.appendChild(el("tbody"));
     rec.results.forEach((r) => {
       const tr = el("tr"); tr.dataset.v = r.verdict;
-      tr.appendChild(el("td", String(r.row))); tr.appendChild(el("td", r.name));
+      tr.appendChild(el("td", String(r.row)));
+      const req = tr.appendChild(el("td", r.name)), sug = r.suggested || [];
+      const facts = [["source", r.source], ["mitre", r.mitre], ["severity", r.severity]].filter(([k, v]) => v && sug.includes(k)).map(([, v]) => v);
+      if (facts.length) req.appendChild(el("small", `Suggested: ${facts.join(" · ")}`));
       tr.appendChild(el("td")).appendChild(el("span", LABEL[r.verdict] || r.verdict, `verdict v-${slug(r.verdict)}`));
       const m = tr.appendChild(el("td"));
       (r.matches || []).forEach((x) => { const d = m.appendChild(el("div")); d.appendChild(x.url ? link(x.name, x.url) : el("span", x.name)); d.appendChild(el("small", [x.type, x.severity].filter(Boolean).join(" · "))); });

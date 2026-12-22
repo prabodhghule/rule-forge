@@ -98,19 +98,20 @@ def result(rec: dict) -> None:
                 s.cell(i, 1).fill = PatternFill("solid", fgColor=color)
 
     ws = wb.create_sheet("Results")
+    own = lambda r, k: r[k] + (" (suggested)" if k in r.get("suggested", []) else "")  # noqa: E731
     join = lambda r, k: "\n".join(m.get(k) or "–" for m in r["matches"])  # noqa: E731
-    sheet(ws, ["#", "Rule name", "What it should detect", "Data source", "Requested severity", "Result", "Built-in match", "Match type",
-               "Built-in severity", "Data the built-in rule needs", "MITRE ATT&CK technique", "Why", "What to do next", "Documentation"],
-          [5, 34, 46, 22, 12, 16, 42, 12, 14, 40, 36, 50, 44, 50],
-          [[r["row"], r["name"], r["detect"], r["source"], r["severity"], LABEL[r["verdict"]], join(r, "name"), join(r, "type"),
+    sheet(ws, ["#", "Rule name", "What it should detect", "Data source", "MITRE ATT&CK", "Severity", "Result", "Built-in match", "Match type",
+               "Built-in severity", "Data the built-in rule needs", "Built-in MITRE technique", "Why", "What to do next", "Documentation"],
+          [5, 34, 46, 26, 28, 18, 16, 42, 12, 14, 40, 36, 50, 44, 50],
+          [[r["row"], r["name"], r["detect"], *(own(r, k) for k in ("source", "mitre", "severity")), LABEL[r["verdict"]], join(r, "name"), join(r, "type"),
             join(r, "severity"), join(r, "data"), join(r, "technique"), r["reason"], r["action"], join(r, "url")] for r in rec["results"]])
     for i, r in enumerate(rec["results"], 2):
-        ws.cell(i, 6).fill = PatternFill("solid", fgColor=FILL[r["verdict"]])
-        ws.cell(i, 6).font = Font(bold=True)
+        ws.cell(i, 7).fill = PatternFill("solid", fgColor=FILL[r["verdict"]])
+        ws.cell(i, 7).font = Font(bold=True)
         urls = [m["url"] for m in r["matches"] if m.get("url")]
         if len(urls) == 1:
-            ws.cell(i, 14).hyperlink = urls[0]
-            ws.cell(i, 14).font = Font(color="1D4ED8", underline="single")
+            ws.cell(i, 15).hyperlink = urls[0]
+            ws.cell(i, 15).font = Font(color="1D4ED8", underline="single")
     ws.auto_filter.ref = ws.dimensions
     ws.freeze_panes = "C2"
     wb.save(OUT / f"coverage-check-{rec['issue']}.xlsx")
