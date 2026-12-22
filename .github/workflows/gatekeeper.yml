@@ -1,0 +1,42 @@
+name: Rule request gatekeeper
+
+# Starts the Claude scheduled task only for approved users (.github/allowed-users.txt).
+# Requests from anyone else get a comment and the "awaiting-approval" label, and use no Claude usage.
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: gatekeeper-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - name: Check the user and start Claude if allowed
+        env:
+          # Untrusted event text is passed only through environment variables.
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          FIRE_URL: ${{ vars.CLAUDE_ROUTINE_FIRE_URL }}
+          ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+        run: python3 .github/scripts/gatekeeper.py

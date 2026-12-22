@@ -3,21 +3,22 @@
 A web page where people describe a detection rule (the requirement plus any logic they have). Claude writes the query and publishes it on the page under **Rules**.
 
 ```
-Web form ──► GitHub Issue ──► Scheduled Claude task (runs every hour)
+Web form ──► GitHub Issue ──► Gatekeeper Action (allow-list) ──► Claude task (API trigger)
                                     │
                                     ├─► rules/issue-<n>.json   (saved in the repo)
                                     ├─► comment on the issue   (query + explanation)
                                     └─► push ──► website redeploys (shows up under Rules)
 ```
 
-You don't need a server or an Anthropic API key. A scheduled Claude task, running on your Claude plan, does the work every hour. It follows `prompts/scheduled-task.md`, and the helper scripts are `scripts/pending.py` and `scripts/save_rule.py`.
+You don't need a server or an Anthropic API key. When an approved user opens a request, the free **Rule request gatekeeper** GitHub Action starts a Claude scheduled task through its API trigger, so the rule is written within minutes, on your Claude plan. Requests from anyone else get an `awaiting-approval` label and use no Claude usage until an approved user comments `/approve`. Approved users are listed in `.github/allowed-users.txt`. It follows `prompts/scheduled-task.md`, and the helper scripts are `scripts/pending.py` and `scripts/save_rule.py`.
 
 ## Setup (already done for prabodhghule/rule-forge)
 
 1. The repo exists, and the Claude GitHub App has access to it.
 2. The labels `rule-request` and `rule-generated` exist.
 3. Pages is set to deploy from **GitHub Actions**.
-4. A scheduled Claude task checks for new requests every hour.
+4. A Claude scheduled task with an API trigger does the work. Its fire URL is the repo variable `CLAUDE_ROUTINE_FIRE_URL` and its token is the repo secret `CLAUDE_ROUTINE_TOKEN`. It also runs once a day as a backup.
+5. To approve more people, add their GitHub usernames to `.github/allowed-users.txt`.
 
 ### Optional: instant mode with an API key
 If you get an Anthropic API key later, add it as the `ANTHROPIC_API_KEY` secret and uncomment the triggers in `.github/workflows/generate-rule.yml`. Rules are then written within 1–2 minutes of each request.
@@ -25,7 +26,7 @@ If you get an Anthropic API key later, add it as the `ANTHROPIC_API_KEY` secret 
 ## Using it
 
 - **Request a rule.** Fill in the form on the site and click **Submit on GitHub**. It opens a GitHub issue with every field already filled in; press *Create*. A free GitHub account is required (sign in first).
-- **Get the result.** Within about an hour, Claude comments on the issue with the query, and the rule appears under Rules. Until then it is listed as "In progress".
+- **Get the result.** Within a few minutes (for approved users), Claude comments on the issue with the query, and the rule appears under Rules. Until then it is listed as "In progress".
 - **Revise it.** Comment `/regenerate make it 7-day lookback and exclude service accounts` on the issue. Claude rewrites the rule using the previous query plus your feedback, and the revision number goes up.
 - **Requests from outsiders.** If someone outside your collaborators opens an issue, a maintainer can comment `/regenerate` to run it.
 

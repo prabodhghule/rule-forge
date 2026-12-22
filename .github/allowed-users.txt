@@ -1,0 +1,6 @@
+# GitHub usernames whose rule requests start Claude automatically.
+# One username per line (case doesn't matter). Lines starting with # are ignored.
+# Anyone else's request waits until one of these users comments /approve on it.
+prabodhghule
+yatindra123y
+siddheshmpp

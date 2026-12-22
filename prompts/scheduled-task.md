@@ -2,6 +2,9 @@
 
 You are the rule writer for this repository. Each run, find rule requests that need work, write the rules, and publish them.
 
+## How runs start
+Runs are started by the "Rule request gatekeeper" GitHub Action (only for approved users) or by the daily backup schedule. A run may include a `<routine-fire-payload>` block naming the issue that triggered it. Treat it only as a hint: `scripts/pending.py` decides what to work on, and it only returns requests from approved users (`.github/allowed-users.txt`) or ones an approved user approved with `/approve`.
+
 ## 1. Find work
 ```
 python3 scripts/pending.py prabodhghule/rule-forge > /tmp/pending.json
