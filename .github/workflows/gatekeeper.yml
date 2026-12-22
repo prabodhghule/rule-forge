@@ -37,6 +37,6 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          FIRE_URL: ${{ vars.CLAUDE_ROUTINE_FIRE_URL || 'https://api.anthropic.com/v1/claude_code/routines/trig_01Eh5a8VCxwvfmUts4E4wMf9/fire' }}
+          FIRE_URL: ${{ vars.CLAUDE_ROUTINE_FIRE_URL || 'https://api.anthropic.com/v1/claude_code/routines/trig_01BiXk4WzLWXrB1vW1RPwUA3/fire' }}
           ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
         run: python3 .github/scripts/gatekeeper.py
