@@ -1,5 +1,85 @@
 [
   {
+    "issue": 5,
+    "issue_url": "[REDACTED_URL]",
+    "title": "UC 54 -Brute Force / VPN Attack -Fortigate SSL Login Attack",
+    "requested_by": "yatindra123y",
+    "request": {
+      "language": "XQL (Cortex XSIAM / XDR)",
+      "data_source": "fortinet_fortigate_raw,zscaler_zpa_raw",
+      "requirement": "Brute Force ASA or Fortigate SSL Login",
+      "logic": "",
+      "mitre": "",
+      "severity": "Let Claude decide",
+      "samples": "fortinet_fortigate_raw\n{\n  \"cnt\": null,\n  \"spt\": 47726,\n  \"_time\": 1797855369000,\n  \"start\": null,\n  \"_insert_time\": 1797911295000,\n  \"deviceDirection\": null,\n  \"faz_session_start\": null,\n  \"sourceTranslatedPort\": null,\n  \"_collection_timestamp\": 1797911294909,\n  \"destinationTranslatedPort\": null,\n  \"ap\": null,\n  \"in\": \"0\",\n  \"ip\": null,\n  \"tz\": null,\n  \"_id\": \"[REDACTED_CLIENT]:0:288:502\",\n  \"act\": \"accept\",\n  \"app\": \"NAC_Forescout_Ports\",\n  \"cat\": \"traffic:forward\",\n  \"cpu\": null,\n  \"cs6\": null,\n  \"dir\": null,\n  \"dpt\": \"161\",\n  \"dst\": \"[REDACTED_IP]\",\n  \"log\": null,\n  \"mac\": null,\n  \"mem\": null,\n  \"msg\": null,\n  \"mtu\": null,\n  \"out\": \"562765\",\n  \"red\": null,\n  \"seq\": null,\n  \"spi\": null,\n  \"src\": \"[REDACTED_IP]\",\n  \"_tag\": [],\n  \"addr\": null,\n  \"c6a2\": null,\n  \"c6a3\": null,\n  \"cert\": null,\n  \"desc\": null,\n  \"disk\": null,\n  \"exch\": null,\n  \"init\": null,\n  \"kind\": null,\n  \"mode\": null,\n  \"name\": null,\n  \"port\": null,\n  \"used\": null,\n  \"uuid\": null,\n  \"dhost\": null,\n  \"duser\": null,\n  \"epoch\": null,\n  \"field\": null,\n  \"fname\": null,\n  \"fsize\": null,\n  \"green\": null,\n  \"suser\": null,\n  \"logsrc\": null,\n  \"_vendor\": \"Fortinet\",\n  \"cefName\": \"traffic:forward accept\",\n  \"dvchost\": null,\n  \"version\": null,\n  \"_product\": \"Fortigate\",\n  \"_raw_log\": null,\n  \"assigned\": null,\n  \"event_id\": null,\n  \"_raw_json\": null,\n  \"new_value\": null,\n  \"old_value\": null\n}\n\nzscaler_zpa_raw \n{\n  \"_time\": 1797880206000,\n  \"proto\": null,\n  \"dstPort\": null,\n  \"dstBytes\": null,\n  \"srcBytes\": null,\n  \"_insert_time\": 1797880206000,\n  \"creationTime\": null,\n  \"devTimeEpoch\": 1797880206000,\n  \"_collection_timestamp\": 1797880206195,\n  \"[REDACTED_TOKEN]\": null,\n  \"Idp\": null,\n  \"ZEN\": \"[REDACTED_CLIENT]\",\n  \"_id\": \"[REDACTED_CLIENT]:29:109:213\",\n  \"cat\": \"Connector Status\",\n  \"dst\": null,\n  \"src\": \"[REDACTED_IP]\",\n  \"_tag\": [],\n  \"Server\": null,\n  \"policy\": null,\n  \"Version\": \"26.59.2\",\n  \"_vendor\": \"Zscaler\",\n  \"devTime\": \"1797880206\",\n  \"usrName\": null,\n  \"AppGroup\": null,\n  \"Customer\": \"[REDACTED_CLIENT]\",\n  \"Latitude\": \"13.084301\",\n  \"Platform\": \"el9\",\n  \"_product\": \"ZPA\",\n  \"_raw_log\": null,\n  \"objectId\": null,\n  \"ClientZEN\": null,\n  \"Connector\": \"[REDACTED_CLIENT]_AWS-1755089632767\",\n  \"Longitude\": \"80.270462\",\n  \"SessionID\": \"[REDACTED_CLIENT]\",\n  \"_raw_json\": null,\n  \"requestId\": null,\n  \"srcPreNAT\": \"[REDACTED_IP]\",\n  \"ClientType\": null,\n  \"DefRouteGW\": \"[REDACTED_IP]\",\n  \"ServerPort\": null,\n  \"_device_id\": null,\n  \"objectName\": null,\n  \"objectType\": null,\n  \"ConnectorIP\": null,\n  \"CountryCode\": \"IN\",\n  \"PosturesHit\": null,\n  \"SessionType\": \"ZPN_ASSISTANT_BROKER_CONTROL\",\n  \"ZENLatitude\": null,\n  \"accountName\": null,\n  \"leefEventID\": \"ZPN_STATUS_AUTHENTICATED\",\n  \"leefProduct\": \"ZPA\",\n  \"leefVersion\": \"LEEF:1.0\",\n  \"ConnectionID\": null,\n  \"ConnectorZEN\": null,\n  \"PosturesMiss\": null,\n  \"ServiceCount\": \"186\",\n  \"HostStartTime\": \"1758542484\",\n  \"SessionStatus\": null,\n  \"ApplicationName\": null,\n  \"_collector_name\": \"[REDACTED_IP]\",\n  \"_collector_type\": \"Syslog\",\n  \"_broker_device_id\": \"[REDACTED_CLIENT]\",\n  \"_broker_device_name\": \"[REDACTED_CLIENT]\",\n  \"_reporting_device_ip\": \"[REDACTED_IP]\"\n}"
+    },
+    "created_at": "2026-12-22T06:21:04+00:00",
+    "updated_at": "2026-12-22T06:21:04+00:00",
+    "revision": 1,
+    "model": "Claude (scheduled task)",
+    "last_feedback": "",
+    "rule": {
+      "rule_name": "UC 54 - Brute Force on FortiGate SSL VPN Login",
+      "summary": "Detects many failed FortiGate SSL VPN logins from one source IP in a short window (brute force), or failed logins for many different usernames from one source IP (password spraying). Repeated SSL VPN login failures from the internet usually mean someone is guessing credentials for remote access.",
+      "query_language": "XQL",
+      "query": "config case_sensitive = false\n| dataset = fortinet_fortigate_raw\n// FortiGate event log, VPN subtype, SSL VPN login failure (log ID 39426)\n| filter cat = \"event:vpn\" and act = \"ssl-login-fail\"\n| alter vpn_user = coalesce(duser, suser),\n        source_ip = src\n| filter source_ip != null\n| bin _time span = 10m\n| comp count() as failed_attempts,\n       count_distinct(vpn_user) as distinct_users,\n       values(vpn_user) as users_tried,\n       values(dvchost) as firewalls\n       by _time, source_ip\n// Brute force: 10+ failures, or spraying: 5+ different usernames, from one IP in 10 minutes\n| filter failed_attempts >= 10 or distinct_users >= 5\n| alter attack_type = if(distinct_users >= 5, \"Password spraying\", \"Brute force\")\n| fields _time, source_ip, attack_type, failed_attempts, distinct_users, users_tried, firewalls\n| sort desc failed_attempts",
+      "logic_explanation": [
+        "Reads FortiGate logs from fortinet_fortigate_raw (CEF format, as in the sample) and keeps only SSL VPN login failures: category event:vpn with action ssl-login-fail (FortiGate log ID 39426, 'SSL VPN login fail').",
+        "Takes the username from duser (falling back to suser) and the remote client IP from src.",
+        "Groups the failures into 10-minute windows per source IP and counts the failures, the distinct usernames tried, and lists the usernames and firewalls involved.",
+        "Raises when one IP fails 10 or more times (brute force) or tries 5 or more different usernames (password spraying) in the same window, and labels which pattern it is."
+      ],
+      "severity": "Medium",
+      "assumptions": [
+        "The sample is a FortiGate traffic log, not a VPN event. The rule assumes your FortiGate also sends event logs (Log & Report > Log Settings: VPN activity event enabled) and that they are parsed the same way, so the event log subtype appears in cat as event:vpn and the FortiGate action in act, just as the traffic sample shows cat = traffic:forward and act = accept.",
+        "In FortiGate's CEF output the SSL VPN user is normally in duser and the remote IP (remip) in src. Run the testing query once to confirm; if the remote IP is only in a FortiGate custom field on your tenant, replace src with that field.",
+        "Cisco ASA was mentioned but no ASA dataset or sample was given, so the primary rule covers FortiGate only. For ASA, apply the same threshold logic to ASA AnyConnect/AAA authentication-rejected messages (for example 113015 and 716039) in your ASA dataset.",
+        "The Zscaler ZPA sample is a connector status event, which does not record user login failures. The ZPA variant assumes ZPA user status logs are also sent to zscaler_zpa_raw; check the actual failure status values in your data before enabling it."
+      ],
+      "false_positives": [
+        "A user with an expired or recently changed password whose FortiClient keeps retrying with the old one.",
+        "Many users behind one shared NAT IP (an office, a mobile carrier or a hotel) failing at the same time, which can look like spraying.",
+        "Vulnerability scanners or penetration tests against the SSL VPN portal."
+      ],
+      "tuning": [
+        "Adjust the thresholds (10 failures, 5 users, 10 minutes) to your baseline: run the hunting variant over 7 days and set them above normal user mistakes.",
+        "Exclude your own scanner IPs and known office NAT addresses with an extra filter on source_ip, ideally from a lookup dataset.",
+        "Raise to High when the same source IP also has a successful login afterwards (see the success-after-failures variant): that suggests the guess worked.",
+        "Raise priority when users_tried contains admin, administrator, test, or other generic or privileged names.",
+        "Prevent as well as detect: limit SSL VPN access by geography or source address, enable MFA, and lower 'login-attempt-limit' / raise 'login-block-time' on the SSL VPN settings."
+      ],
+      "mitre": [
+        {
+          "id": "T1110.001",
+          "name": "Brute Force: Password Guessing"
+        },
+        {
+          "id": "T1110.003",
+          "name": "Brute Force: Password Spraying"
+        },
+        {
+          "id": "T1133",
+          "name": "External Remote Services"
+        }
+      ],
+      "testing": "First confirm the fields: run `config case_sensitive = false | dataset = fortinet_fortigate_raw | filter cat = \"event:vpn\" | comp count() by act | sort desc count` over 24 hours and check that ssl-login-fail appears. Then open one such event and confirm the username is in duser and the remote IP in src. To trigger the rule, sign in to the SSL VPN portal from a test machine with a wrong password 10+ times, or with 5+ made-up usernames, within 10 minutes.",
+      "variants": [
+        {
+          "name": "Successful SSL VPN login after repeated failures (possible compromise)",
+          "query": "config case_sensitive = false\n| dataset = fortinet_fortigate_raw\n| filter cat = \"event:vpn\" and act in (\"ssl-login-fail\", \"tunnel-up\")\n| alter vpn_user = coalesce(duser, suser), source_ip = src\n| bin _time span = 30m\n| comp sum(if(act = \"ssl-login-fail\", 1, 0)) as failed_attempts,\n       sum(if(act = \"tunnel-up\", 1, 0)) as successful_logins,\n       values(vpn_user) as users\n       by _time, source_ip\n| filter failed_attempts >= 5 and successful_logins >= 1\n| sort desc failed_attempts"
+        },
+        {
+          "name": "Hunting: SSL VPN login failures per source IP and user (baseline)",
+          "query": "config case_sensitive = false\n| dataset = fortinet_fortigate_raw\n| filter cat = \"event:vpn\" and act = \"ssl-login-fail\"\n| alter vpn_user = coalesce(duser, suser), source_ip = src\n| comp count() as failed_attempts, count_distinct(vpn_user) as distinct_users by source_ip\n| sort desc failed_attempts\n| limit 100"
+        },
+        {
+          "name": "Zscaler ZPA: repeated user authentication failures (verify status values first)",
+          "query": "config case_sensitive = false\n| dataset = zscaler_zpa_raw\n| filter SessionStatus contains \"AUTH_FAIL\" or leefEventID contains \"AUTH_FAIL\"\n| alter source_ip = coalesce(src, srcPreNAT)\n| bin _time span = 10m\n| comp count() as failed_attempts, count_distinct(usrName) as distinct_users, values(usrName) as users_tried by _time, source_ip\n| filter failed_attempts >= 10 or distinct_users >= 5\n| sort desc failed_attempts"
+        }
+      ]
+    }
+  },
+  {
     "issue": 4,
     "issue_url": "https://github.com/prabodhghule/rule-forge/issues/4",
     "title": "UC 52-Unauthorized Access-Interactive Login of Non-Interactive Account",
